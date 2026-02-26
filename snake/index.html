@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>贪吃蛇</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      color: #eee;
+    }
+    .container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      min-height: 100vh;
+    }
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+      color: #00ff88;
+    }
+    .menu {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      padding: 120px 48px 48px;
+    }
+    .btn {
+      padding: 16px 48px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.05em;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00ff88, #00cc6a);
+      color: #1a1a2e;
+      box-shadow: 0 4px 20px rgba(0, 255, 136, 0.4);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(0, 255, 136, 0.5);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #00ff88;
+      border: 2px solid #00ff88;
+    }
+    .btn-secondary:hover {
+      background: rgba(0, 255, 136, 0.15);
+      transform: translateY(-2px);
+    }
+    .menu-bottom-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 24px;
+      margin-top: 8px;
+      width: 100%;
+      max-width: 420px;
+    }
+    .menu-bottom-row .btn-icon {
+      justify-self: end;
+    }
+    .btn-icon {
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      border-radius: 12px;
+      min-width: unset;
+    }
+    .high-score-box {
+      padding: 16px 32px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      text-align: center;
+    }
+    .high-score-label {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 4px;
+    }
+    .high-score-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #00ff88;
+    }
+    .game-wrapper {
+      display: none;
+      position: relative;
+      padding: 8px;
+      background: linear-gradient(135deg, #00ff88, #00cc6a);
+      border-radius: 16px;
+      box-shadow: 0 0 80px rgba(0, 255, 136, 0.3);
+    }
+    .game-wrapper.active {
+      display: block;
+    }
+    #gameCanvas {
+      display: block;
+      background: #0d1117;
+      border-radius: 8px;
+    }
+    .game-hud {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      padding: 16px 32px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 16px;
+      font-size: 2rem;
+      font-weight: 600;
+      color: #ffd700;
+    }
+    .game-over-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      border-radius: 16px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+    }
+    .game-over-overlay.show {
+      display: flex;
+    }
+    .game-over-title {
+      font-size: 4rem;
+      color: #ff6b6b;
+      font-weight: 700;
+    }
+    .game-over-score {
+      font-size: 2.5rem;
+      color: #ccc;
+    }
+    .game-over-gold {
+      font-size: 1.75rem;
+      color: #ffd700;
+      font-weight: 600;
+    }
+    .game-over-revive-hint {
+      color: #ffd700;
+      font-size: 1.25rem;
+      margin: -16px 0 0;
+    }
+    .game-over-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      justify-content: center;
+    }
+    .pause-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+    .pause-overlay.show {
+      display: flex;
+    }
+    .pause-hint {
+      font-size: 2.5rem;
+      color: #ffd700;
+      font-weight: 600;
+    }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal {
+      background: linear-gradient(180deg, #1e2a3a 0%, #16213e 100%);
+      border-radius: 16px;
+      padding: 32px;
+      min-width: 360px;
+      max-width: 90vw;
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal h3 {
+      margin-bottom: 12px;
+      font-size: 1.5rem;
+      color: #ffd700;
+    }
+    .modal-desc {
+      color: #888;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+    .modal input[type="text"] {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1rem;
+      border: 2px solid rgba(255, 215, 0, 0.4);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      color: #eee;
+      margin-bottom: 20px;
+    }
+    .modal input::placeholder {
+      color: #666;
+    }
+    .modal-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: flex-end;
+    }
+    .leaderboard-modal {
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .leaderboard-modal h3 {
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .leaderboard-desc {
+      text-align: center;
+      color: #888;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+    .leaderboard-list {
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      min-height: 200px;
+      max-height: 50vh;
+    }
+    .leaderboard-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      border-left: 4px solid #ffd700;
+    }
+    .leaderboard-item.rank-1 { border-left-color: #ffd700; }
+    .leaderboard-item.rank-2 { border-left-color: #c0c0c0; }
+    .leaderboard-item.rank-3 { border-left-color: #cd7f32; }
+    .leaderboard-name { font-weight: 600; color: #eee; }
+    .leaderboard-score { color: #00ff88; font-weight: 700; }
+    .leaderboard-empty {
+      text-align: center;
+      color: #666;
+      padding: 40px 20px;
+    }
+    .menu.hidden {
+      display: none;
+    }
+    .menu-corner {
+      position: absolute;
+      z-index: 10;
+    }
+    .menu-gold {
+      position: absolute;
+      top: 24px;
+      right: 190px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 215, 0, 0.4);
+      font-size: 1rem;
+      color: #ffd700;
+      font-weight: 600;
+    }
+    .menu-gold .coin-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffec8b, #daa520 50%, #b8860b);
+      border: 2px solid #8b6914;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.4), 0 1px 1px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+    .menu-corner.btn-achievement {
+      top: 24px;
+      right: 120px;
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      min-width: unset;
+      border-radius: 12px;
+    }
+    .achievement-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      border-left: 4px solid #666;
+    }
+    .achievement-item.unlocked {
+      border-left-color: #ffd700;
+    }
+    .achievement-item .name { font-weight: 600; color: #eee; }
+    .achievement-item .reward { color: #00ff88; font-size: 0.9rem; }
+    .achievement-item .status { color: #888; font-size: 0.85rem; }
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 215, 0, 0.3);
+    }
+    .shop-item .info { flex: 1; }
+    .shop-item .price { color: #ffd700; font-weight: 700; margin-right: 12px; }
+    .player-stats {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 16px;
+      font-size: 1rem;
+      color: #ffd700;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="menu-gold" id="menuGoldDisplay"><span class="coin-icon"></span><span class="coin-num" id="menuGoldNum">0</span></span>
+    <button class="btn btn-secondary menu-corner btn-achievement" id="btnAchievement" title="成就">🏅</button>
+    <div class="menu" id="mainMenu">
+      <h1>🐉 贪吃蛇</h1>
+      <button class="btn btn-primary" id="btnStart">开始游戏</button>
+      <button class="btn btn-secondary" id="btnLeaderboard">排行榜</button>
+      <div class="menu-bottom-row">
+        <button class="btn btn-secondary btn-icon" id="btnShop">🛒</button>
+        <div class="high-score-box">
+          <div class="high-score-label">历史最高分</div>
+          <div class="high-score-value" id="highScoreDisplay">0</div>
+        </div>
+        <div></div>
+      </div>
+    </div>
+
+    <div class="game-wrapper" id="gameWrapper">
+      <canvas id="gameCanvas" width="960" height="800"></canvas>
+      <div class="game-hud" id="scoreHud">分数: 0</div>
+      <div class="pause-overlay" id="pauseOverlay">
+        <div class="pause-hint" id="pauseHint">已暂停 - 按空格继续</div>
+      </div>
+      <div class="game-over-overlay" id="gameOverOverlay">
+        <div class="game-over-title">游戏结束</div>
+        <div class="game-over-score" id="finalScoreText">本局得分: 0</div>
+        <div class="game-over-gold" id="finalGoldText">获得金币: 0</div>
+        <p class="game-over-revive-hint" id="reviveHint" style="display:none">您有复活币，可选择使用复活</p>
+        <div class="game-over-buttons">
+          <button class="btn btn-primary" id="btnUseRevive" style="display:none">使用复活币复活</button>
+          <button class="btn btn-primary" id="btnRestart">重新开始</button>
+          <button class="btn btn-secondary" id="btnBackMenu">返回主界面</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="nameModal">
+    <div class="modal name-modal">
+      <h3>请输入您的名称</h3>
+      <p class="modal-desc">用于排行榜显示，未设置将显示为「匿名」</p>
+      <input type="text" id="playerNameInput" maxlength="20" placeholder="输入名称">
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" id="btnNameCancel">取消</button>
+        <button class="btn btn-primary" id="btnNameConfirm">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="leaderboardModal">
+    <div class="modal leaderboard-modal">
+      <h3>🏆 排行榜</h3>
+      <p class="leaderboard-desc">所有玩过游戏的玩家按分数排名</p>
+      <div class="leaderboard-list" id="leaderboardList"></div>
+      <button class="btn btn-primary" id="btnCloseLeaderboard">关闭</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="shopModal">
+    <div class="modal">
+      <h3>🛒 商店</h3>
+      <div class="player-stats">
+        <span>金币: <strong id="goldDisplay">0</strong></span>
+        <span>复活币: <strong id="reviveDisplay">0</strong></span>
+      </div>
+      <div class="shop-item">
+        <div class="info">复活币 — 死亡时可使用一次继续游戏</div>
+        <span class="price">10 金币</span>
+        <button class="btn btn-primary" id="btnBuyRevive">购买</button>
+      </div>
+      <button class="btn btn-secondary" id="btnCloseShop">关闭</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="achievementModal">
+    <div class="modal">
+      <h3>🏅 成就</h3>
+      <div class="player-stats">成就积分: <strong id="achievementPointsDisplay">0</strong></div>
+      <div id="achievementList"></div>
+      <button class="btn btn-primary" id="btnCloseAchievement">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    const HIGH_SCORE_KEY = 'snake_high_score';
+    const LEADERBOARD_KEY = 'snake_leaderboard';
+    const PLAYER_NAME_KEY = 'snake_player_name';
+    var LEADERBOARD_API = '';
+    try {
+      if (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.indexOf('file') !== 0)
+        LEADERBOARD_API = window.location.origin;
+    } catch (_) {}
+    const GOLD_KEY = 'snake_gold';
+    const REVIVE_COINS_KEY = 'snake_revive_coins';
+    const GAMES_COMPLETED_KEY = 'snake_games_completed';
+    const ACHIEVEMENTS_KEY = 'snake_achievements';
+    const ACHIEVEMENT_POINTS_KEY = 'snake_achievement_points';
+    const GRID_SIZE = 40;
+    const COLS = Math.floor(960 / GRID_SIZE);
+    const ROWS = Math.floor(800 / GRID_SIZE);
+    // 初始间隔 270ms（再慢 50%），每 100 分间隔乘以 0.9（速度+10%）
+    const BASE_INTERVAL = 270;
+    const FRUITS = ['🍎', '🍌', '🍇', '🍒', '🍓', '🍑', '🍊', '🍋', '🥝', '🍉'];
+
+    let canvas, ctx;
+    let snake = [];
+    let food = { x: 0, y: 0, emoji: '🍎' };
+    let durian = null;
+    let eatCount = 0;
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let score = 0;
+    let rafId = null;
+    let gameRunning = false;
+    let gamePaused = false;
+    let moveProgress = 0;
+    let lastFrameTime = 0;
+
+    const mainMenu = document.getElementById('mainMenu');
+    const gameWrapper = document.getElementById('gameWrapper');
+    const gameCanvas = document.getElementById('gameCanvas');
+    const scoreHud = document.getElementById('scoreHud');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const highScoreDisplay = document.getElementById('highScoreDisplay');
+    const finalScoreText = document.getElementById('finalScoreText');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const pauseHint = document.getElementById('pauseHint');
+    const nameModal = document.getElementById('nameModal');
+    const leaderboardModal = document.getElementById('leaderboardModal');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const leaderboardList = document.getElementById('leaderboardList');
+    const goldDisplay = document.getElementById('goldDisplay');
+    const reviveDisplay = document.getElementById('reviveDisplay');
+    const achievementPointsDisplay = document.getElementById('achievementPointsDisplay');
+    const achievementList = document.getElementById('achievementList');
+    const shopModal = document.getElementById('shopModal');
+    const achievementModal = document.getElementById('achievementModal');
+    const btnUseRevive = document.getElementById('btnUseRevive');
+    const menuGoldDisplay = document.getElementById('menuGoldDisplay');
+    const reviveHint = document.getElementById('reviveHint');
+
+    function getIntervalByScore(score) {
+      const level = Math.floor(score / 100);
+      return Math.max(60, BASE_INTERVAL * Math.pow(0.9, level));
+    }
+
+    function getHighScore() {
+      return parseInt(localStorage.getItem(HIGH_SCORE_KEY) || '0', 10);
+    }
+    function setHighScore(val) {
+      localStorage.setItem(HIGH_SCORE_KEY, String(val));
+      highScoreDisplay.textContent = val;
+    }
+
+    function getPlayerName() {
+      const name = (localStorage.getItem(PLAYER_NAME_KEY) || '').trim();
+      return name || '匿名';
+    }
+
+    function getGold() { return parseInt(localStorage.getItem(GOLD_KEY) || '0', 10); }
+    function setGold(v) {
+      localStorage.setItem(GOLD_KEY, String(v));
+      if (goldDisplay) goldDisplay.textContent = v;
+      const numEl = document.getElementById('menuGoldNum');
+      if (numEl) numEl.textContent = v;
+    }
+    function getReviveCoins() { return parseInt(localStorage.getItem(REVIVE_COINS_KEY) || '0', 10); }
+    function setReviveCoins(v) { localStorage.setItem(REVIVE_COINS_KEY, String(v)); reviveDisplay && (reviveDisplay.textContent = v); }
+    function getGamesCompleted() { return parseInt(localStorage.getItem(GAMES_COMPLETED_KEY) || '0', 10); }
+    function setGamesCompleted(v) { localStorage.setItem(GAMES_COMPLETED_KEY, String(v)); }
+    function getAchievements() { try { return JSON.parse(localStorage.getItem(ACHIEVEMENTS_KEY) || '{}'); } catch(_) { return {}; } }
+    function setAchievement(id, v) { const o = getAchievements(); o[id] = v; localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(o)); }
+    function getAchievementPoints() { return parseInt(localStorage.getItem(ACHIEVEMENT_POINTS_KEY) || '0', 10); }
+    function addAchievementPoints(v) { const n = getAchievementPoints() + v; localStorage.setItem(ACHIEVEMENT_POINTS_KEY, String(n)); achievementPointsDisplay && (achievementPointsDisplay.textContent = n); return n; }
+    function addGold(v) { const n = getGold() + v; setGold(n); return n; }
+
+    const ACHIEVEMENT_DEFS = [
+      { id: 'three_games', name: '完成三次游戏', reward: 10, desc: '完成3局游戏' },
+      { id: 'score200', name: '最高分数达到200分', reward: 10, desc: '单局分数达到200分' }
+    ];
+
+    function getLeaderboardLocal() {
+      try {
+        const raw = localStorage.getItem(LEADERBOARD_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function fetchLeaderboard() {
+      if (!LEADERBOARD_API) return Promise.resolve(getLeaderboardLocal());
+      return fetch(LEADERBOARD_API.replace(/\/$/, '') + '/api/leaderboard')
+        .then(r => r.json())
+        .catch(() => getLeaderboardLocal());
+    }
+
+    function addToLeaderboard(displayName, newScore) {
+      const name = (displayName === '匿名' ? '' : String(displayName).trim()) || '匿名';
+      if (LEADERBOARD_API) {
+        fetch(LEADERBOARD_API.replace(/\/$/, '') + '/api/leaderboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name || '匿名', score: newScore })
+        }).catch(() => {});
+      }
+      let list = getLeaderboardLocal();
+      const idx = list.findIndex(e => (e.name === name || (e.name === '匿名' && name === '匿名')));
+      if (idx >= 0) {
+        list[idx].score = Math.max(list[idx].score, newScore);
+      } else {
+        list.push({ name: name || '匿名', score: newScore });
+      }
+      const byName = {};
+      list.forEach(e => {
+        const n = e.name || '匿名';
+        if (!byName[n] || byName[n].score < e.score) byName[n] = { name: n, score: e.score };
+      });
+      list = Object.values(byName).sort((a, b) => b.score - a.score);
+      localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list));
+    }
+
+    function renderLeaderboard(list) {
+      if (!leaderboardList) return;
+      leaderboardList.innerHTML = '';
+      if (!list || list.length === 0) {
+        leaderboardList.innerHTML = '<div class="leaderboard-empty">暂无纪录，快去游戏吧！</div>';
+        return;
+      }
+      list.forEach((e, i) => {
+        const div = document.createElement('div');
+        div.className = 'leaderboard-item rank-' + (i < 3 ? i + 1 : '');
+        div.innerHTML = '<span class="leaderboard-name">' + (e.name || '匿名') + '</span><span class="leaderboard-score">' + e.score + ' 分</span>';
+        leaderboardList.appendChild(div);
+      });
+    }
+
+    function initCanvas() {
+      canvas = gameCanvas;
+      ctx = canvas.getContext('2d');
+    }
+
+    function spawnFood() {
+      let x, y;
+      do {
+        x = Math.floor(Math.random() * COLS);
+        y = Math.floor(Math.random() * ROWS);
+      } while (snake.some(s => s.x === x && s.y === y));
+      food = { x, y, emoji: FRUITS[Math.floor(Math.random() * FRUITS.length)] };
+    }
+
+    function spawnDurian() {
+      let x, y;
+      let found = false;
+      for (let t = 0; t < 200; t++) {
+        x = Math.floor(Math.random() * COLS);
+        y = Math.floor(Math.random() * ROWS);
+        const onSnake = snake.some(s => s.x === x && s.y === y);
+        const onFood = food.x === x && food.y === y;
+        const onDurian = durian && durian.x === x && durian.y === y;
+        if (!onSnake && !onFood && !onDurian) { found = true; break; }
+      }
+      if (found) durian = { x, y, spawnTime: Date.now() };
+    }
+
+    function resetGame() {
+      snake = [
+        { x: Math.floor(COLS / 2) - 1, y: Math.floor(ROWS / 2) },
+        { x: Math.floor(COLS / 2), y: Math.floor(ROWS / 2) },
+        { x: Math.floor(COLS / 2) + 1, y: Math.floor(ROWS / 2) }
+      ];
+      dir = { x: -1, y: 0 };
+      nextDir = { x: -1, y: 0 };
+      score = 0;
+      eatCount = 0;
+      durian = null;
+      gamePaused = false;
+      moveProgress = 0;
+      spawnFood();
+      scoreHud.textContent = '分数: 0';
+      gameOverOverlay.classList.remove('show');
+      pauseOverlay.classList.remove('show');
+    }
+
+    function draw(progress) {
+      if (typeof progress !== 'number') progress = 0;
+      progress = Math.min(1, Math.max(0, progress));
+      ctx.fillStyle = '#0d1117';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 食物：随机水果
+      const fx = food.x * GRID_SIZE + GRID_SIZE / 2;
+      const fy = food.y * GRID_SIZE + GRID_SIZE / 2;
+      ctx.font = `bold ${GRID_SIZE * 0.9}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(food.emoji, fx, fy);
+
+      // 大号西瓜（原榴莲位）：存在时缓慢闪烁（5秒后由 gameLoop 清除）
+      if (durian) {
+        const dx = durian.x * GRID_SIZE + GRID_SIZE / 2;
+        const dy = durian.y * GRID_SIZE + GRID_SIZE / 2;
+        const blink = 0.7 + 0.3 * Math.sin(Date.now() / 200);
+        ctx.save();
+        ctx.globalAlpha = blink;
+        const size = GRID_SIZE * 1.6;
+        ctx.font = `bold ${size}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🍉', dx, dy);
+        ctx.restore();
+      }
+
+      // 五爪金龙（平滑插值位置）
+      const g = GRID_SIZE;
+      const segs = snake.map((seg, i) => {
+        let u, v;
+        if (i === 0) {
+          u = seg.x + dir.x * progress;
+          v = seg.y + dir.y * progress;
+        } else {
+          const prev = snake[i - 1];
+          u = seg.x + (prev.x - seg.x) * progress;
+          v = seg.y + (prev.y - seg.y) * progress;
+        }
+        return { x: u * g + g / 2, y: v * g + g / 2 };
+      });
+      snake.forEach((seg, i) => {
+        const cx = segs[i].x;
+        const cy = segs[i].y;
+        const isHead = i === 0;
+
+        if (isHead) {
+          // 龙头：金色渐变
+          const lg = ctx.createLinearGradient(cx - g / 2, cy, cx + g / 2, cy);
+          lg.addColorStop(0, '#b8860b');
+          lg.addColorStop(0.5, '#ffd700');
+          lg.addColorStop(1, '#daa520');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, g / 2 - 2, g / 2 - 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#8b6914';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // 龙角（两根）
+          ctx.strokeStyle = '#daa520';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          const ax = dir.x, ay = dir.y;
+          const perpX = -ay, perpY = ax;
+          ctx.beginPath();
+          ctx.moveTo(cx + perpX * (g / 3), cy + perpY * (g / 3));
+          ctx.lineTo(cx + perpX * (g / 2) + ax * (g / 4), cy + perpY * (g / 2) + ay * (g / 4));
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - perpX * (g / 3), cy - perpY * (g / 3));
+          ctx.lineTo(cx - perpX * (g / 2) + ax * (g / 4), cy - perpY * (g / 2) + ay * (g / 4));
+          ctx.stroke();
+
+          // 龙眼
+          ctx.fillStyle = '#8b0000';
+          const ex = cx + perpX * (g / 4) + ax * (g / 6);
+          const ey = cy + perpY * (g / 4) + ay * (g / 6);
+          ctx.beginPath();
+          ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(cx - perpX * (g / 4) + ax * (g / 6), cy - perpY * (g / 4) + ay * (g / 6), 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffd700';
+          ctx.beginPath();
+          ctx.arc(ex + 1, ey - 1, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 龙身：鳞片金色
+          const bodyG = ctx.createRadialGradient(cx - 4, cy - 4, 0, cx, cy, g / 2);
+          bodyG.addColorStop(0, '#ffec8b');
+          bodyG.addColorStop(0.6, '#ffd700');
+          bodyG.addColorStop(1, '#b8860b');
+          ctx.fillStyle = bodyG;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, g / 2 - 2, g / 2 - 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#8b6914';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          // 鳞片纹
+          ctx.strokeStyle = 'rgba(139, 105, 20, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx + 4, cy, 6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 五爪：在特定身体节上画爪（第 1、3、5、7、9 节，或按长度均分）
+        const clawIndices = [1, 3, 5, 7, 9];
+        if (!isHead && clawIndices.includes(i) && i < snake.length) {
+          const prev = snake[i - 1];
+          const px = (seg.x + prev.x) / 2 * g + g / 2;
+          const py = (seg.y + prev.y) / 2 * g + g / 2;
+          const dx = seg.x - prev.x;
+          const dy = seg.y - prev.y;
+          const nx = -dy;
+          const ny = dx;
+          ctx.strokeStyle = '#8b6914';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          for (let c = 0; c < 3; c++) {
+            const tx = px + nx * (8 + c * 4);
+            const ty = py + ny * (8 + c * 4);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+          }
+        }
+      });
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    function tick() {
+      if (!gameRunning || gamePaused) return;
+      dir = { ...nextDir };
+
+      const head = { ...snake[0] };
+      head.x += dir.x;
+      head.y += dir.y;
+
+      // 撞墙
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+        gameOver();
+        return;
+      }
+      // 撞自己
+      if (snake.some(s => s.x === head.x && s.y === head.y)) {
+        gameOver();
+        return;
+      }
+
+      if (durian && (Date.now() - durian.spawnTime >= 5000)) durian = null;
+
+      snake.unshift(head);
+      const ateDurian = durian && head.x === durian.x && head.y === durian.y;
+      const ateFood = head.x === food.x && head.y === food.y;
+      if (ateDurian) {
+        score += 50;
+        durian = null;
+        scoreHud.textContent = '分数: ' + score;
+        if (score > getHighScore()) setHighScore(score);
+      } else if (ateFood) {
+        score += 10;
+        eatCount++;
+        scoreHud.textContent = '分数: ' + score;
+        if (score > getHighScore()) setHighScore(score);
+        spawnFood();
+        if (eatCount >= 5) {
+          spawnDurian();
+          eatCount = 0;
+        }
+      } else {
+        snake.pop();
+      }
+    }
+
+    function gameOver() {
+      gameRunning = false;
+      gamePaused = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      addToLeaderboard(getPlayerName(), score);
+      addGold(Math.floor(score / 100));
+      const completed = getGamesCompleted() + 1;
+      setGamesCompleted(completed);
+      const ach = getAchievements();
+      if (completed >= 3 && !ach.three_games) {
+        setAchievement('three_games', true);
+        addAchievementPoints(10);
+      }
+      if (score >= 200 && !ach.score200) {
+        setAchievement('score200', true);
+        addAchievementPoints(10);
+      }
+      finalScoreText.textContent = '本局得分: ' + score;
+      const goldEarned = Math.floor(score / 100);
+      const finalGoldEl = document.getElementById('finalGoldText');
+      if (finalGoldEl) finalGoldEl.textContent = '获得金币: ' + goldEarned;
+      const rev = getReviveCoins();
+      const showRevive = rev > 0;
+      btnUseRevive.style.display = showRevive ? 'inline-block' : 'none';
+      if (reviveHint) reviveHint.style.display = showRevive ? 'block' : 'none';
+      gameOverOverlay.classList.add('show');
+    }
+
+    function useRevive() {
+      if (getReviveCoins() <= 0) return;
+      setReviveCoins(getReviveCoins() - 1);
+      snake.shift();
+      gameOverOverlay.classList.remove('show');
+      btnUseRevive.style.display = 'none';
+      if (reviveHint) reviveHint.style.display = 'none';
+      gameRunning = true;
+      moveProgress = 0;
+      lastFrameTime = 0;
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function gameLoop(timestamp) {
+      if (!gameRunning) return;
+      if (durian && Date.now() - durian.spawnTime >= 5000) durian = null;
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const delta = timestamp - lastFrameTime;
+      lastFrameTime = timestamp;
+      const interval = getIntervalByScore(score);
+      if (!gamePaused) moveProgress += delta / interval;
+      while (moveProgress >= 1 && gameRunning && !gamePaused) {
+        tick();
+        moveProgress -= 1;
+      }
+      draw(moveProgress);
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function enterGame() {
+      mainMenu.classList.add('hidden');
+      document.getElementById('btnAchievement').style.display = 'none';
+      if (menuGoldDisplay) menuGoldDisplay.style.display = 'none';
+      gameWrapper.classList.add('active');
+      initCanvas();
+      resetGame();
+      gameRunning = true;
+      lastFrameTime = 0;
+      moveProgress = 0;
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function backToMenu() {
+      gameRunning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      gameOverOverlay.classList.remove('show');
+      gameWrapper.classList.remove('active');
+      mainMenu.classList.remove('hidden');
+      document.getElementById('btnAchievement').style.display = '';
+      if (menuGoldDisplay) menuGoldDisplay.style.display = '';
+      highScoreDisplay.textContent = getHighScore();
+      const menuGoldNum = document.getElementById('menuGoldNum');
+      if (menuGoldNum) menuGoldNum.textContent = getGold();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (gameRunning && !gameOverOverlay.classList.contains('show')) {
+          gamePaused = !gamePaused;
+          pauseOverlay.classList.toggle('show', gamePaused);
+          if (gamePaused) pauseHint.textContent = '已暂停 - 按空格继续';
+          else pauseHint.textContent = '';
+        }
+        return;
+      }
+      if (!gameRunning || gamePaused) return;
+      switch (e.key) {
+        case 'ArrowUp':
+          if (dir.y !== 1) nextDir = { x: 0, y: -1 };
+          e.preventDefault();
+          break;
+        case 'ArrowDown':
+          if (dir.y !== -1) nextDir = { x: 0, y: 1 };
+          e.preventDefault();
+          break;
+        case 'ArrowLeft':
+          if (dir.x !== 1) nextDir = { x: -1, y: 0 };
+          e.preventDefault();
+          break;
+        case 'ArrowRight':
+          if (dir.x !== -1) nextDir = { x: 1, y: 0 };
+          e.preventDefault();
+          break;
+      }
+    });
+
+    document.getElementById('btnStart').addEventListener('click', enterGame);
+    document.getElementById('btnLeaderboard').addEventListener('click', () => {
+      if ((localStorage.getItem(PLAYER_NAME_KEY) || '').trim()) {
+        leaderboardList.innerHTML = '<div class="leaderboard-empty">加载中…</div>';
+        leaderboardModal.classList.add('show');
+        fetchLeaderboard().then(list => { renderLeaderboard(list); });
+      } else {
+        playerNameInput.value = '';
+        nameModal.classList.add('show');
+      }
+    });
+    document.getElementById('btnNameConfirm').addEventListener('click', () => {
+      const name = playerNameInput.value.trim();
+      if (name) localStorage.setItem(PLAYER_NAME_KEY, name);
+      nameModal.classList.remove('show');
+      leaderboardList.innerHTML = '<div class="leaderboard-empty">加载中…</div>';
+      leaderboardModal.classList.add('show');
+      fetchLeaderboard().then(list => { renderLeaderboard(list); });
+    });
+    document.getElementById('btnNameCancel').addEventListener('click', () => {
+      nameModal.classList.remove('show');
+    });
+    document.getElementById('btnCloseLeaderboard').addEventListener('click', () => leaderboardModal.classList.remove('show'));
+    document.getElementById('btnUseRevive').addEventListener('click', useRevive);
+    document.getElementById('btnRestart').addEventListener('click', () => {
+      resetGame();
+      gameRunning = true;
+      lastFrameTime = 0;
+      moveProgress = 0;
+      rafId = requestAnimationFrame(gameLoop);
+    });
+    document.getElementById('btnBackMenu').addEventListener('click', backToMenu);
+
+    document.getElementById('btnShop').addEventListener('click', () => {
+      goldDisplay.textContent = getGold();
+      reviveDisplay.textContent = getReviveCoins();
+      shopModal.classList.add('show');
+    });
+    document.getElementById('btnCloseShop').addEventListener('click', () => shopModal.classList.remove('show'));
+    document.getElementById('btnBuyRevive').addEventListener('click', () => {
+      if (getGold() >= 10) {
+        setGold(getGold() - 10);
+        setReviveCoins(getReviveCoins() + 1);
+        goldDisplay.textContent = getGold();
+        reviveDisplay.textContent = getReviveCoins();
+      }
+    });
+
+    document.getElementById('btnAchievement').addEventListener('click', () => {
+      achievementPointsDisplay.textContent = getAchievementPoints();
+      achievementList.innerHTML = '';
+      const ach = getAchievements();
+      ACHIEVEMENT_DEFS.forEach(a => {
+        const div = document.createElement('div');
+        div.className = 'achievement-item' + (ach[a.id] ? ' unlocked' : '');
+        div.innerHTML = '<div><span class="name">' + a.name + '</span><div class="reward">+' + a.reward + ' 成就积分</div></div><span class="status">' + (ach[a.id] ? '已达成' : a.desc) + '</span>';
+        achievementList.appendChild(div);
+      });
+      achievementModal.classList.add('show');
+    });
+    document.getElementById('btnCloseAchievement').addEventListener('click', () => achievementModal.classList.remove('show'));
+
+    highScoreDisplay.textContent = getHighScore();
+    goldDisplay.textContent = getGold();
+    reviveDisplay.textContent = getReviveCoins();
+    const menuGoldNum = document.getElementById('menuGoldNum');
+    if (menuGoldNum) menuGoldNum.textContent = getGold();
+  </script>
+</body>
+</html>

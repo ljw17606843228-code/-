@@ -1,0 +1,4 @@
+node_modules/
+server/leaderboard.db
+*.log
+.DS_Store

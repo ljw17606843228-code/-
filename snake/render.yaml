@@ -1,0 +1,11 @@
+# Render 一键部署：无需本地运行，部署后大家通过链接即可联网
+# 使用：在 https://render.com 新建 Web Service，连接本仓库，Root Directory 填 snake（或把本文件夹单独建仓）
+services:
+  - type: web
+    name: snake-game
+    runtime: node
+    buildCommand: cd server && npm install
+    startCommand: node server/server.js
+    envVars:
+      - key: NODE_VERSION
+        value: 18
